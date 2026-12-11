@@ -39,21 +39,25 @@ jobs:
         run: python3 -m unittest discover -s tests -v
 
   windows:
-    name: Windows reporting smoke test (${{ matrix.shell }})
-    strategy:
-      fail-fast: false
-      matrix:
-        shell: [powershell, pwsh]
+    name: Windows reporting smoke tests
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Offline native self-test
-        shell: ${{ matrix.shell }}
+      - name: Windows PowerShell 5.1 self-test
+        shell: powershell
         run: |
-          & .\run.ps1 -SelfTest -Plain
+          & .\run.ps1 -SelfTest -Plain -OutputDir results/ps51
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $file = Get-ChildItem -Path results -Filter report.json -Recurse | Select-Object -First 1
+          $file = Get-ChildItem -Path results/ps51 -Filter report.json -Recurse | Select-Object -First 1
+          $report = Get-Content -Raw -LiteralPath $file.FullName | ConvertFrom-Json
+          if (-not $report.test_mode -or $report.outcome -ne 'completed') { throw 'Self-test report is incomplete.' }
+      - name: PowerShell 7 self-test
+        shell: pwsh
+        run: |
+          & .\run.ps1 -SelfTest -Plain -OutputDir results/ps7
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $file = Get-ChildItem -Path results/ps7 -Filter report.json -Recurse | Select-Object -First 1
           $report = Get-Content -Raw -LiteralPath $file.FullName | ConvertFrom-Json
           if (-not $report.test_mode -or $report.outcome -ne 'completed') { throw 'Self-test report is incomplete.' }
