@@ -165,7 +165,9 @@ class LauncherTests(unittest.TestCase):
             if scenario == "timeout": command += ["-MaxSeconds", "1"]
         else:
             command = ["bash", str(ROOT / "run.sh"), "--skip-diagnostics", "--url-file", str(self.url), "--azcopy-path", str(self.fake), "--output-dir", str(output)]
-            if scenario == "timeout": command += ["--max-seconds", "1"]
+            # Bash uses whole-second time samples. Give the Python fixture time
+            # to emit its partial progress before testing deadline termination.
+            if scenario == "timeout": command += ["--max-seconds", "3"]
         command += extra or []
         environment = dict(os.environ, DOWNLOAD_TEST_SCENARIO=scenario, AZCOPY_TUNING_TEST="must-be-cleared")
         result = subprocess.run(command, text=True, capture_output=True, env=environment, timeout=25)
@@ -313,7 +315,9 @@ class LauncherTests(unittest.TestCase):
                 shutil.rmtree(folder)
 
     def test_unix_timeout(self):
+        started = time.monotonic()
         result, data, _ = self.launch(scenario="timeout")
+        self.assertLess(time.monotonic() - started, 10)  # Fixture otherwise sleeps 60 seconds.
         self.assertEqual(result.returncode, 1)
         self.assertEqual(data["outcome"], "timeout")
         self.assertEqual(data["bytes_transferred"], 20000000)
