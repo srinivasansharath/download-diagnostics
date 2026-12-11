@@ -3,7 +3,9 @@ import json
 import os
 from pathlib import Path
 import shutil
+import shlex
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -22,7 +24,8 @@ class PowerShellProbeTests(unittest.TestCase):
         self.scratch = self.folder / 'private'
         self.scratch.mkdir()
         self.curl = self.folder / 'curl'
-        self.curl.write_text('''#!/usr/bin/env python3
+        fixture = self.folder / 'curl_fixture.py'
+        fixture.write_text('''
 import json,os,pathlib,sys,time
 args=sys.argv[1:]
 if '--version' in args:
@@ -68,13 +71,23 @@ if mode=='malicious': values.update(remote_ip='SECRET_NEVER_EXPORT',local_ip='SE
 for k,v in values.items(): print(str(k)+'='+str(v))
 sys.exit(exit_code)
 ''')
+        # The native curl version check has a short deadline. Keep Python
+        # startup out of that check on loaded runners and use this test's
+        # interpreter for request fixtures instead of resolving one via PATH.
+        self.curl.write_text(
+            '#!/bin/sh\n'
+            'if [ "$1" = "-q" ] && [ "$2" = "--version" ]; then\n'
+            "  printf '%s\\n' 'curl 8.7.1 development fixture'\n  exit 0\nfi\n"
+            + 'exec ' + shlex.quote(sys.executable) + ' ' + shlex.quote(str(fixture)) + ' "$@"\n')
         self.curl.chmod(0o755)
 
     def run_probe(self, mode='valid', prelude='', callback='$null', url=None, hostname='storage.example.invalid:8443'):
         quote = lambda s: "'" + str(s).replace("'", "''") + "'"
         target = url or 'https://storage.example.invalid:8443/container/file?sp=r&sig='+TOKEN
         wrapper = self.folder / 'test.ps1'
-        wrapper.write_text("$ErrorActionPreference='Stop'; . "+quote(ROOT/'assets/network-probe.ps1')+"\n"+prelude+"\n"+
+        wrapper.write_text("$ErrorActionPreference='Stop'; . "+quote(ROOT/'assets/network-probe.ps1')+"\n"+
+            # Never let a failed fixture selection make real network requests.
+            "function Initialize-DotNetProbe { throw 'The curl fixture must be selected.' }\n"+prelude+"\n"+
             '$r=Invoke-NetworkProbe '+quote(target)+' '+quote(hostname)+' '+quote(self.scratch)+' '+callback+"\n$r | ConvertTo-Json -Depth 10 -Compress\n")
         env = {k:v for k,v in os.environ.items() if k.lower() not in ('http_proxy','https_proxy','all_proxy','no_proxy')}
         env.update(PATH=str(self.folder)+os.pathsep+env['PATH'], PROBE_FIXTURE=mode, PID_FILE=str(self.folder/'child.pid'))
@@ -103,8 +116,11 @@ sys.exit(exit_code)
     def test_failures_and_proxy_connect_status(self):
         for mode,code,http in [('dns',6,0),('tls',60,0),('proxy',56,0),('auth',0,403),('ignored_range',63,200),('redirect',0,302),('html',0,200)]:
             with self.subTest(mode=mode):
-                r=self.run_probe(mode);get=r['requests'][-1]
-                self.assertEqual(get['exit_code'],code)
+                r=self.run_probe(mode)
+                self.assertEqual(r['client'],'curl',r)
+                self.assertEqual(len(r['requests']),2,r)
+                get=r['requests'][-1]
+                self.assertEqual(get['exit_code'],code,r)
                 self.assertEqual(get['http_status'],http)
                 self.assertFalse(get['range_valid'])
                 if mode=='proxy':self.assertEqual(get['proxy_http_status'],407)
