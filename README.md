@@ -52,6 +52,13 @@ terminal open until the report path appears. Each invocation starts a new test.
 - A standalone `report.html` with connection evidence and a speed chart, plus
   `report.json` and `timeline.csv` for further analysis.
 
+The HTML report shows every terminal statistic in visible **Transfer**,
+**Connection**, **Requests** and **Test details** tables, including both average
+speeds and individual DNS/TCP/TLS durations. Detailed connection evidence remains
+expandable. These tables stay visible for interrupted and failed runs; missing
+measurements show `Not reported`, and transfers that were not run show `Not run`.
+Existing saved HTML reports are snapshots; template updates apply to new runs.
+
 ```text
 ~42% | 210/500 MB rx | Avg 84.0 | Min 31.5 | Max 102.8 Mbps | 20s
 ```
@@ -226,8 +233,9 @@ Telemetry and system logging are disabled for these test runs.
 
 ## Development
 
-Python 3.10+ and PowerShell (`pwsh`) are development dependencies, not end-user
-requirements. The full fixture suite runs on macOS/Linux and uses local test
+Python 3.10+, PowerShell (`pwsh`) and Node.js (for HTML report checks) are
+development dependencies, not end-user requirements. The full fixture suite runs
+on macOS/Linux and uses local test
 servers, shell fixtures and PTYs. Windows CI runs native PowerShell self-tests.
 
 ```sh

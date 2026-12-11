@@ -13,7 +13,8 @@ when creating fixtures.
 
 ## Validate a change
 
-Use Python 3.10+ and PowerShell 7 (`pwsh`) on macOS or Linux:
+Use Python 3.10+, PowerShell 7 (`pwsh`) and Node.js on macOS or Linux.
+The HTML checks execute the report script without npm packages or network access:
 
 ```sh
 python3 -m unittest discover -s tests -v

@@ -27,6 +27,7 @@ jobs:
         shell: bash
         run: |
           python3 --version
+          node --version
           pwsh -NoLogo -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
           bash -n run.sh
       - name: Build native package

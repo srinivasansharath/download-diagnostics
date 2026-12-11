@@ -4,18 +4,25 @@
 <style>
 :root{color-scheme:light;font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:#18313b;background:#f2f5f6}body{max-width:1120px;margin:36px auto;padding:0 24px}h1{font-size:32px;letter-spacing:-1px;margin:10px 0}h2{font-size:19px;margin:0 0 18px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:2px;color:#51717b}.subtitle,small{color:#61747d}.status{display:inline-block;padding:7px 14px;border-radius:18px;background:#e2ecef;font-weight:650}.status.ok{color:#086645;background:#d9f2e8}.status.bad{color:#9b3333;background:#fce6e6}.banner{background:#fff2c2;padding:15px;border-radius:8px;margin:20px 0}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:26px 0}.card,section{background:white;border:1px solid #dce5e8;border-radius:12px;padding:22px}.value{font-size:30px;font-weight:650;margin:9px 0 3px}.label{font-size:13px;color:#556c75}section{margin:18px 0}table{width:100%;border-collapse:collapse}td{padding:11px 4px;border-bottom:1px solid #eef1f3}td:last-child{text-align:right;font-variant-numeric:tabular-nums}p,li{line-height:1.6}.chart{width:100%;height:auto;max-height:310px}svg text{font-size:12px;fill:#637983}ul{padding-left:22px}.foot{font-size:12px;color:#61747d;margin:24px 0}button{border:1px solid #bbcbd1;background:white;color:#18313b;padding:8px 14px;border-radius:6px;cursor:pointer;float:right}code{background:#eef3f4;padding:2px 5px;border-radius:3px}@media(max-width:700px){.cards{grid-template-columns:repeat(2,1fr)}body{margin:20px auto;padding:0 14px}.value{font-size:23px}}@media print{body{margin:0;background:white}button{display:none}section,.card{break-inside:avoid}}
 .finding{border-left:5px solid #008574}.finding h2{margin-bottom:8px}.finding .next{font-size:17px}.evidence{overflow-wrap:anywhere}summary{cursor:pointer;font-weight:650;padding:14px 0}details[open]>summary{margin-bottom:8px}.request-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.request-grid section{margin:0}h3{margin:0 0 12px;font-size:16px}@media(max-width:850px){.request-grid{grid-template-columns:1fr}}@media print{details>*,details:not([open])>*{display:block!important}details>summary{display:block!important}}
+.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}.summary-grid section{margin:0}.summary-grid td{overflow-wrap:anywhere}.summary-grid td:first-child{width:53%}.summary-note{font-size:13px}@media(max-width:850px){.summary-grid{grid-template-columns:1fr}}
 </style></head><body>
 <button onclick="window.print()">Print / save PDF</button>
 <div class="eyebrow">NETWORK CONNECTIVITY TEST</div><h1>Download Diagnostics</h1>
 <p class="subtitle" id="context"></p><span id="status" class="status"></span>
 <div id="test-banner" class="banner" hidden>SELF-TEST — synthetic example data. This report does not measure a network.</div>
 <section id="diagnosis-panel" class="finding" hidden><p class="eyebrow" id="diagnosis-label"></p><h2 id="diagnosis-finding"></h2><p class="next" id="diagnosis-action"></p><p class="subtitle" id="diagnosis-basis"></p></section>
-<details id="it-details"><summary>Network findings and connection evidence</summary><section><h2>Connection assessment</h2><p id="probe-finding"></p><table id="connection-context"></table></section><div class="request-grid" id="probe-requests"></div><section><h2>Transfer observations</h2><table id="transfer-observations"></table><p class="subtitle">A gap in progress updates is missing telemetry, not proof of a network stall or computer sleep. No universal slow-speed threshold is applied.</p></section><section><h2>Scope and limitations</h2><ul id="diagnostic-limits"></ul><p>For IT: correlate the UTC test time, destination hostname, connection IPs and Azure request IDs below with approved DNS, proxy/firewall and Azure Storage logs. Verify that the test computer uses the intended network/VLAN and access policies.</p></section></details>
 <section id="failure-panel" hidden><h2 id="failure-reason"></h2><p id="failure-action"></p><p class="subtitle" id="failure-measurements"></p></section>
-<details id="technical-details" open><summary>Detailed measurements and test settings</summary>
 <div class="cards" id="cards"></div>
+<div class="summary-grid" aria-label="Download result statistics">
+<section><h2>Transfer</h2><table id="transfer-measurements"></table></section>
+<section><h2>Connection</h2><table id="connection-measurements"></table><p class="subtitle summary-note">GET probe timings show individual stages. TLS setup may include proxy negotiation. HEAD results and cumulative request timings are in the connection evidence below.</p></section>
+<section><h2>Requests</h2><table id="request-measurements"></table></section>
+<section><h2>Test details</h2><table id="test-details"></table></section>
+</div>
+<p class="subtitle summary-note">MB are decimal. Payload and average speed to last update include retries; minimum and peak speeds use progress intervals. Request errors are not packet loss. Interrupted or failed runs can have partial counters; unavailable values remain “Not reported”.</p>
+<details id="it-details"><summary>Network findings and connection evidence</summary><section><h2>Connection assessment</h2><p id="probe-finding"></p><table id="connection-context"></table></section><div class="request-grid" id="probe-requests"></div><section><h2>Transfer observations</h2><table id="transfer-observations"></table><p class="subtitle">A gap in progress updates is missing telemetry, not proof of a network stall or computer sleep. No universal slow-speed threshold is applied.</p></section><section><h2>Scope and limitations</h2><ul id="diagnostic-limits"></ul><p>For IT: correlate the UTC test time, destination hostname, connection IPs and Azure request IDs below with approved DNS, proxy/firewall and Azure Storage logs. Verify that the test computer uses the intended network/VLAN and access policies.</p></section></details>
+<details id="technical-details" open><summary>Chart, interpretation and additional settings</summary>
 <section id="speed-section"><h2>Download speed over time</h2><div id="chart"></div><p class="subtitle">AzCopy progress intervals; payload rate includes retries when available. The final interval can include job shutdown. Short tests may have too few samples to show variation.</p></section>
-<section><h2>Measurements</h2><table id="measurements"></table></section>
 <section><h2>Interpretation</h2><ul id="findings"></ul></section>
 <section><h2>Test settings</h2><table id="settings"></table></section>
 <section id="failure-evidence-panel" hidden><h2>Failure evidence</h2><p id="failure-evidence"></p><p id="sas-times"></p></section>
@@ -29,6 +36,10 @@ __REPORT_DATA__
 const r=JSON.parse(document.getElementById('report-data').textContent);
 const fmt=(v,d=2)=>v==null?'Not reported':Number(v).toLocaleString(undefined,{maximumFractionDigits:d});
 const mb=v=>fmt(v==null?null:v/1e6);
+const numeric=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+const metric=(v,unit='',divisor=1,digits=2)=>numeric(v)?(v/divisor).toFixed(digits)+unit:'Not reported';
+const label=v=>v==null||v===''?'Not reported':String(v);
+const config=r.configuration||{};
 const text=(id,s)=>document.getElementById(id).textContent=s;
 text('context',`${r.source_host} · ${r.started_utc} · ${r.platform}`);
 text('status',r.outcome.replaceAll('_',' ').toUpperCase());
@@ -48,30 +59,55 @@ if(r.failure){
  text('sas-times',[r.failure.sas_start&&`SAS valid from: ${r.failure.sas_start}`,r.failure.sas_expiry&&`SAS expiry: ${r.failure.sas_expiry}`].filter(Boolean).join(' · '));
 }
 if(!checkOnly)for(const [label,value,note] of [
- [r.outcome==='completed'?'Completed-file goodput':'Average speed to last update',fmt(r.outcome==='completed'?r.goodput_mbps:r.average_observed_mbps)+' Mbps',r.outcome==='completed'?'Completed file size / observed job time':'Received payload / observed job time; includes retries'],
- [r.outcome==='completed'?'Transferred':'Received payload',mb(r.outcome==='completed'?r.bytes_transferred:r.payload_bytes_including_retries??r.bytes_transferred)+' MB',r.outcome==='completed'?'Decimal MB; excludes duplicate retry payload':'Decimal MB; includes duplicate retry payload'],
- ['Wall time',fmt(r.wall_seconds)+' sec','Includes startup, scanning and shutdown'],
- ['Network errors',fmt(r.network_error_percent)+'%','AzCopy request statistic; not packet loss']]){
+ [r.outcome==='completed'?'Completed-file goodput':'Average speed to last update',metric(r.outcome==='completed'?r.goodput_mbps:r.average_observed_mbps,' Mbps'),r.outcome==='completed'?'Completed file size / observed job time':'Received payload / observed job time; includes retries'],
+ [r.outcome==='completed'?'Transferred':'Received payload',metric(r.outcome==='completed'?r.bytes_transferred:r.payload_bytes_including_retries??r.bytes_transferred,' MB',1e6),r.outcome==='completed'?'Decimal MB; excludes duplicate retry payload':'Decimal MB; includes duplicate retry payload'],
+ ['Wall time',metric(r.wall_seconds,' s'),'Includes startup, scanning and shutdown'],
+ ['Network errors',metric(r.network_error_percent,'%'),'AzCopy request statistic; not packet loss']]){
  const card=document.createElement('div');card.className='card';
  for(const [cls,s] of [['label',label],['value',value],['label',note]]){const e=document.createElement('div');e.className=cls;e.textContent=s;card.append(e)}
  document.getElementById('cards').append(card);
 }
 function table(id,rows){for(const [k,v] of rows){const tr=document.createElement('tr');for(const s of [k,v]){const td=document.createElement('td');td.textContent=s;tr.append(td)}document.getElementById(id).append(tr)}}
-table('measurements',[
- ['AzCopy job status',r.azcopy_job_status],['Final summary received',r.has_final_summary?'Yes':'No — counters may be incomplete'],
- ['Source size (MB)',mb(r.bytes_enumerated)],['Logical data reported by AzCopy (MB)',mb(r.bytes_transferred)],
- ['Payload including retries (MB)',mb(r.payload_bytes_including_retries)],['Observed job duration (seconds)',fmt(r.job_observed_seconds)],
- ['Minimum interval rate (Mbps)',fmt(r.min_interval_mbps)],['Peak interval rate (Mbps)',fmt(r.peak_interval_mbps)],['Average request latency (ms)',fmt(r.average_request_ms)],
- ['Server-busy responses (%)',fmt(r.server_busy_percent)],['Intervals with no additional payload after progress',fmt(r.zero_progress_intervals,0)],
- ['Completed / failed / skipped transfers',`${fmt(r.transfers_completed,0)} / ${fmt(r.transfers_failed,0)} / ${fmt(r.transfers_skipped,0)}`]
+const transferMetric=(v,...args)=>checkOnly?'Not run':metric(v,...args);
+const preflight=r.diagnostics?.preflight;
+const summaryProbe=['complete','interrupted'].includes(preflight?.status)?(preflight.requests||[]).filter(q=>q.method==='GET').slice(-1)[0]:null;
+table('transfer-measurements',[
+ ['Result',label(r.outcome).toUpperCase()],
+ ['Logical data / source size',checkOnly?'Not run':`${metric(r.bytes_transferred,' MB',1e6)} / ${metric(r.bytes_enumerated,' MB',1e6)}`],
+ ['Payload including retries',transferMetric(r.payload_bytes_including_retries,' MB',1e6)],
+ ['Average completed-file speed',transferMetric(r.outcome==='completed'?r.goodput_mbps:null,' Mbps')],
+ ['Average speed to last update',transferMetric(r.average_observed_mbps,' Mbps')],
+ ['Minimum interval speed',transferMetric(r.min_interval_mbps,' Mbps')],
+ ['Peak interval speed',transferMetric(r.peak_interval_mbps,' Mbps')],
+ ['Wall elapsed time',transferMetric(r.wall_seconds,' s')],
+ ['Observed job time',transferMetric(r.job_observed_seconds,' s')]
+]);
+table('connection-measurements',[
+ ['DNS lookup (probe)',metric(probeStage(summaryProbe||{},'dns'),' ms')],
+ ['TCP connection (probe)',metric(probeStage(summaryProbe||{},'tcp'),' ms')],
+ ['TLS setup (probe)',metric(probeStage(summaryProbe||{},'tls'),' ms')],
+ ['Average request latency',transferMetric(r.average_request_ms,' ms')]
+]);
+table('request-measurements',[
+ ['Network request errors',transferMetric(r.network_error_percent,'%')],
+ ['Server-busy responses',transferMetric(r.server_busy_percent,'%')],
+ ['Zero-progress intervals',transferMetric(r.zero_progress_intervals,'',1,0)]
+]);
+table('test-details',[
+ ['Source host',label(r.source_host)],
+ ...(r.source_mode==='azure_speed_test'?[['Test region',`${label(r.region_name)} (AzureSpeed)`]]:[]),
+ ['Completed / failed / skipped',checkOnly?'Not run':[r.transfers_completed,r.transfers_failed,r.transfers_skipped].map(v=>metric(v,'',1,0)).join(' / ')],
+ ['Final summary received',checkOnly?'Not run':r.has_final_summary?'Yes':'No - counters may be incomplete'],
+ ['Profile',numeric(config.concurrency)&&numeric(config.block_size_mib)?`${metric(config.concurrency,'',1,0)} concurrent request(s), ${metric(config.block_size_mib*1048576,' MB',1e6)} chunks`:'Not reported'],
+ ['Diagnostic / AzCopy version',`${label(r.tool_version)} / ${label(r.azcopy_version)}`]
 ]);
 table('settings',[
  ['Source',r.source_mode==='azure_speed_test'?'AzureSpeed public regional test':'Supplied URL'],
  ['Azure test region',r.region_name||'Not selected'],
- ['Idle sleep prevention',r.configuration.idle_sleep_inhibited?'Enabled during this run':'Not enabled by this launcher'],
- ['Diagnostic / AzCopy version',`${r.tool_version} / ${r.azcopy_version}`],['Concurrent requests',r.configuration.concurrency],
- ['Chunk size (MB)',mb(r.configuration.block_size_mib*1048576)],['Maximum runtime (seconds)',r.configuration.max_seconds],
- ['Expected file size (MB)',r.configuration.expected_bytes?mb(r.configuration.expected_bytes):'Not specified'],
+ ['Idle sleep prevention',config.idle_sleep_inhibited?'Enabled during this run':'Not enabled by this launcher'],
+ ['AzCopy job status',label(r.azcopy_job_status)],['Concurrent requests',label(config.concurrency)],
+ ['Chunk size (MB)',metric(numeric(config.block_size_mib)?config.block_size_mib*1048576:null,'',1e6)],['Maximum runtime (seconds)',config.max_seconds],
+ ['Expected file size (MB)',config.expected_bytes?mb(config.expected_bytes):'Not specified'],
  ['Destination','Discard (no payload saved)'],['Progress counter',r.sample_basis],['AzCopy exit code',checkOnly?'Not run':r.exit_code]
 ]);
 const findings=[];
@@ -87,7 +123,7 @@ if(r.network_error_percent>0)findings.push('AzCopy observed network request erro
 if(r.server_busy_percent>0)findings.push('AzCopy observed server-busy responses. Investigate service-side throttling or load alongside the network.');
 if(r.payload_bytes_including_retries>r.bytes_transferred)findings.push('Payload traffic exceeded logical transfer progress. Retries or unsuccessful work can account for additional bytes; this difference is not an exact retry count.');
 if(r.zero_progress_intervals>0)findings.push('Some progress intervals showed no additional payload after transfer began. These are coarse observations and can include retry backoff or job processing, not only network pauses.');
-if(r.samples.length<3 && !r.failure && !checkOnly)findings.push('There are too few progress samples to characterize speed stability. A larger file or a repeat run can provide more evidence.');
+if((r.samples||[]).length<3 && !r.failure && !checkOnly)findings.push('There are too few progress samples to characterize speed stability. A larger file or a repeat run can provide more evidence.');
 for(const s of findings){const li=document.createElement('li');li.textContent=s;document.getElementById('findings').append(li)}
 
 function probeStage(q,stage){
