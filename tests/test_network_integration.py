@@ -135,8 +135,9 @@ sys.exit(code)
         self.assertEqual(self.azcopy_calls.read_text(), 'copy')
         diagnostics = report['diagnostics']
         self.assertFalse(diagnostics['diagnostics_only'])
-        self.assertEqual(diagnostics['preflight']['status'], 'complete')
-        self.assertEqual(diagnostics['preflight_assessment']['code'], 'accessible')
+        self.assertEqual(diagnostics['preflight']['client'], 'curl', diagnostics['preflight'])
+        self.assertEqual(diagnostics['preflight']['status'], 'complete', diagnostics['preflight'])
+        self.assertEqual(diagnostics['preflight_assessment']['code'], 'accessible', diagnostics['preflight'])
         self.assertTrue(diagnostics['preflight']['requests'][1]['range_valid'])
 
     def test_bash_diagnostics_run_automatically_before_transfer(self):

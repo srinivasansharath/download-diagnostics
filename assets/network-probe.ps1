@@ -94,11 +94,21 @@ function Invoke-ProbeProcess([string]$executable,[string[]]$arguments,[string]$i
         }
         if(-not $process.HasExited){$process.Kill();[void]$process.WaitForExit(1000)}
         if($process.HasExited){
+            # Process exit can precede ReadToEndAsync completion. Include pipe
+            # draining in the same deadline, including inherited child pipes.
+            while(-not $status.interrupted -and -not $status.timed_out -and (-not $output.IsCompleted -or -not $errors.IsCompleted)){
+                if($null -ne $IsCancelled -and (& $IsCancelled)){$status.interrupted=$true;$status.code=42;break}
+                $remaining=$milliseconds-$clock.ElapsedMilliseconds
+                if($remaining -le 0){$status.timed_out=$true;$status.code=28;break}
+                [void][Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]@($output,$errors),[int][Math]::Min(40,$remaining))
+            }
             if(-not $status.interrupted -and -not $status.timed_out){$status.code=$process.ExitCode}
             if($output.IsCompleted){$status.stdout=$output.GetAwaiter().GetResult()}
             if($errors.IsCompleted){[void]$errors.GetAwaiter().GetResult()}
         }
-    } catch {}
+    } catch {
+        if(-not $status.interrupted -and -not $status.timed_out){$status.code=2}
+    }
     finally {
         try {if(-not $process.HasExited){$process.Kill()}} catch {}
         $process.Dispose()

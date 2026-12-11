@@ -142,6 +142,53 @@ sys.exit(exit_code)
         pid=int((self.folder/'child.pid').read_text())
         with self.assertRaises(ProcessLookupError):os.kill(pid,0)
 
+    def run_process_with_delayed_pipes(self, delay, deadline, cancel_after=None):
+        # A short-lived parent exits while its helper still owns the pipes.
+        # This deterministically separates process exit from async read EOF.
+        fixture=self.folder/'delayed_pipes.py'
+        pid_file=self.folder/'pipe_helper.pid'
+        fixture.write_text('''import os,pathlib,subprocess,sys,time
+if sys.argv[1]=='worker':
+ time.sleep(float(sys.argv[2]))
+ print('late stdout',flush=True)
+ print('SECRET_NEVER_EXPORT',file=sys.stderr,flush=True)
+else:
+ print('early stdout',flush=True)
+ worker=subprocess.Popen([sys.executable,__file__,'worker',sys.argv[2]],stdin=subprocess.DEVNULL)
+ pathlib.Path(sys.argv[3]).write_text(str(worker.pid))
+''')
+        quote=lambda s:"'"+str(s).replace("'","''")+"'"
+        callback='$null' if cancel_after is None else '{ $elapsed.ElapsedMilliseconds -ge '+str(cancel_after)+' }'
+        wrapper=self.folder/'process.ps1'
+        wrapper.write_text("$ErrorActionPreference='Stop'; . "+quote(ROOT/'assets/network-probe.ps1')+"\n"+
+            '$elapsed=[Diagnostics.Stopwatch]::StartNew()\n'+
+            '$r=Invoke-ProbeProcess '+quote(sys.executable)+' @('+','.join(map(quote,[fixture,'parent',delay,pid_file]))+") '' "+str(deadline)+' '+callback+'\n'+
+            '$r.elapsed_ms=$elapsed.ElapsedMilliseconds; $r | ConvertTo-Json -Compress\n')
+        try:
+            p=subprocess.run([str(PWSH),'-NoLogo','-NoProfile','-File',str(wrapper)],text=True,capture_output=True,timeout=10)
+        finally:
+            if pid_file.exists():
+                try:os.kill(int(pid_file.read_text()),9)
+                except ProcessLookupError:pass
+        self.assertEqual(p.returncode,0,p.stdout+p.stderr)
+        self.assertNotIn(TOKEN,p.stdout+p.stderr)
+        return json.loads(p.stdout)
+
+    def test_short_lived_process_drains_output_after_exit(self):
+        r=self.run_process_with_delayed_pipes(delay=0.2,deadline=3000)
+        self.assertEqual(r['code'],0,r)
+        self.assertEqual(r['stdout'],'early stdout\nlate stdout\n')
+        self.assertFalse(r['interrupted'])
+        self.assertFalse(r['timed_out'])
+
+    def test_process_pipe_drain_keeps_deadline_and_cancellation(self):
+        for cancel_after,code,flag in [(None,28,'timed_out'),(300,42,'interrupted')]:
+            with self.subTest(cancel_after=cancel_after):
+                r=self.run_process_with_delayed_pipes(delay=5,deadline=300 if cancel_after is None else 3000,cancel_after=cancel_after)
+                self.assertEqual(r['code'],code,r)
+                self.assertTrue(r[flag],r)
+                self.assertLess(r['elapsed_ms'],1500,r)
+
     def test_invalid_url_is_not_probed(self):
         r=self.run_probe(url='https://user:SECRET_NEVER_EXPORT@storage.example.invalid/file')
         self.assertEqual(r['status'],'unavailable')
