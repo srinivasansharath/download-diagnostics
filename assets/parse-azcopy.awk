@@ -235,7 +235,7 @@ END {
     goodput=(outcome=="completed" && duration>0) ? sprintf("%.3f",logical*8/duration/1000000) : "null"
     received=(wire!="null" ? wire : logical)
     observed_average=(received!="null" && duration>0) ? sprintf("%.3f",received*8/duration/1000000) : "null"
-    printf "{\n  \"schema_version\":1,\"tool_version\":\"0.2.1\",\"test_mode\":%s,\n",test_mode ? "true":"false"
+    printf "{\n  \"schema_version\":1,\"tool_version\":\"0.2.2\",\"test_mode\":%s,\n",test_mode ? "true":"false"
     printf "  \"started_utc\":\"%s\",\"platform\":\"%s\",\"source_host\":\"%s\",\"azcopy_version\":\"%s\",\n",started,platform,source_host,azcopy_version
     printf "  \"source_mode\":%s,\"region\":%s,\"region_name\":%s,\n",json_quote(source_mode),json_quote(region),json_quote(region_name)
     printf "  \"configuration\":{\"concurrency\":%d,\"block_size_mib\":%d,\"max_seconds\":%d,\"expected_bytes\":%.0f,\"destination\":\"discard\",\"idle_sleep_inhibited\":%s},\n",concurrency,block_size,max_seconds,expected,idle_sleep_inhibited ? "true":"false"
@@ -282,7 +282,7 @@ END {
         summary_row("Completed / failed / skipped",display_number(completed,"",1,0) " / " display_number(failed,"",1,0) " / " display_number(skipped,"",1,0))
         summary_row("Final summary received",saw_end ? "Yes" : "No - counters may be incomplete")
         summary_row("Profile",concurrency " concurrent request(s), " display_number(block_size*1048576," MB",1000000,2) " chunks")
-        summary_row("Diagnostic / AzCopy version","0.2.1 / " azcopy_version)
+        summary_row("Diagnostic / AzCopy version","0.2.2 / " azcopy_version)
         print "MB are decimal. Live rx and average to last update include retried payload." > summary_file
         print "Request errors are not packet loss; pauses are coarse samples." > summary_file
         if(outcome!="completed")print "The test did not complete successfully; counters may be partial. No completed-file speed is reported." > summary_file

@@ -14,7 +14,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "10.34.2"
-TOOL_VERSION = "0.2.1"
+TOOL_VERSION = "0.2.2"
 PROJECT_SLUG = "download-diagnostics"
 AZCOPY_LICENSE_URL = "https://raw.githubusercontent.com/Azure/azure-storage-azcopy/c3ca337678889b4c58b1e588eda4d15db0ddaf72/LICENSE"
 AZCOPY_LICENSE_SHA256 = "e9ca6f8518c969a4d3bb98030581771975a90730a27d294123855c90a31eddcc"

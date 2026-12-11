@@ -140,7 +140,7 @@ try {
     Initialize-TerminalStyle -Plain:$Plain
     if($DiagnosticsOnly -and ($SkipDiagnostics -or $SelfTest)){$setupError='Choose -DiagnosticsOnly without -SkipDiagnostics or -SelfTest.';throw 'Conflicting modes.'}
     if($ListRegions){Show-TestRegions (Get-TestRegions);exit 0}
-    Write-TerminalTitle 'Download Diagnostics  v0.2.1'
+    Write-TerminalTitle 'Download Diagnostics  v0.2.2'
     if($Region){$AzureTest=$true}
     if($SelfTest -and $AzureTest){$setupError='Choose -SelfTest or -AzureTest, not both.';throw 'Invalid mode.'}
     if(-not $SelfTest -and -not $AzureTest -and -not $UrlFile -and -not $PublicBlob -and -not [Console]::IsInputRedirected){
@@ -314,7 +314,7 @@ try {
     }
     $failure=Get-FailureDetails $outcome $failureInput $sasTimes $started (Join-Path $assets 'failure-messages.tsv') $code
     $report=[ordered]@{
-        schema_version=1;tool_version='0.2.1';test_mode=[bool]$SelfTest;started_utc=$started.ToString('yyyy-MM-ddTHH:mm:ssZ');platform=$platform;source_host=$sourceHost;azcopy_version=$azcopyVersion;
+        schema_version=1;tool_version='0.2.2';test_mode=[bool]$SelfTest;started_utc=$started.ToString('yyyy-MM-ddTHH:mm:ssZ');platform=$platform;source_host=$sourceHost;azcopy_version=$azcopyVersion;
         source_mode=$sourceMode;region=$Region;region_name=$regionName;
         configuration=[ordered]@{idle_sleep_inhibited=$false;concurrency=$Concurrency;block_size_mib=$BlockSizeMiB;max_seconds=$MaxSeconds;expected_bytes=$ExpectedBytes;destination='discard'};
         outcome=$outcome;failure=$failure;azcopy_job_status=$job;exit_code=$code;has_final_summary=$sawEnd;wall_seconds=$wall;job_observed_seconds=$duration;goodput_mbps=$goodput;average_observed_mbps=$observedAverage;

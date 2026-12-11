@@ -16,17 +16,17 @@ and download the archive for your operating system and processor. Choose a
 named release asset, **not** GitHub's automatic “Source code” archive: source
 archives do not contain the bundled AzCopy executable.
 
-These are the package names for version **0.2.1**; use the corresponding version
+These are the package names for version **0.2.2**; use the corresponding version
 number when downloading a later release.
 
 | Computer | Package |
 | --- | --- |
-| Windows, Intel or AMD x64 | `download-diagnostics-0.2.1-windows-amd64.zip` |
-| Windows, ARM64 | `download-diagnostics-0.2.1-windows-arm64.zip` |
-| Mac, Apple Silicon | `download-diagnostics-0.2.1-darwin-arm64.zip` |
-| Mac, Intel | `download-diagnostics-0.2.1-darwin-amd64.zip` |
-| Ubuntu, Intel or AMD x64 | `download-diagnostics-0.2.1-linux-amd64.tar.gz` |
-| Ubuntu, ARM64 | `download-diagnostics-0.2.1-linux-arm64.tar.gz` |
+| Windows, Intel or AMD x64 | `download-diagnostics-0.2.2-windows-amd64.zip` |
+| Windows, ARM64 | `download-diagnostics-0.2.2-windows-arm64.zip` |
+| Mac, Apple Silicon | `download-diagnostics-0.2.2-darwin-arm64.zip` |
+| Mac, Intel | `download-diagnostics-0.2.2-darwin-amd64.zip` |
+| Ubuntu, Intel or AMD x64 | `download-diagnostics-0.2.2-linux-amd64.tar.gz` |
+| Ubuntu, ARM64 | `download-diagnostics-0.2.2-linux-arm64.tar.gz` |
 
 On a Mac, **About This Mac** identifies the chip or processor. On Windows,
 **Settings → System → About** shows the system type. On Ubuntu, `uname -m`
@@ -52,19 +52,19 @@ values must match; letter case does not matter.
 Windows PowerShell example:
 
 ```powershell
-Get-FileHash .\download-diagnostics-0.2.1-windows-amd64.zip -Algorithm SHA256
+Get-FileHash .\download-diagnostics-0.2.2-windows-amd64.zip -Algorithm SHA256
 ```
 
 macOS example:
 
 ```sh
-shasum -a 256 download-diagnostics-0.2.1-darwin-arm64.zip
+shasum -a 256 download-diagnostics-0.2.2-darwin-arm64.zip
 ```
 
 Ubuntu example:
 
 ```sh
-sha256sum download-diagnostics-0.2.1-linux-amd64.tar.gz
+sha256sum download-diagnostics-0.2.2-linux-amd64.tar.gz
 ```
 
 Substitute your downloaded filename. A checksum match checks consistency with
@@ -114,7 +114,7 @@ filename instead if appropriate:
 
 ```sh
 cd "$HOME/Downloads"
-tar -xzf download-diagnostics-0.2.1-linux-amd64.tar.gz
+tar -xzf download-diagnostics-0.2.2-linux-amd64.tar.gz
 cd download-diagnostics
 bash run.sh --self-test
 ```

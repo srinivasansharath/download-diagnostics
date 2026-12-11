@@ -23,7 +23,7 @@ terminal_print() { terminal_emit "$1" "$2";printf '\n'; }
 terminal_heading() {
     local prefix=""
     [ "$terminal_emoji" -eq 0 ] || prefix='🔎 '
-    terminal_print title "${prefix}Download Diagnostics  v0.2.1"
+    terminal_print title "${prefix}Download Diagnostics  v0.2.2"
 }
 terminal_status() { progress_width;show_progress "$1"; }
 terminal_summary() {

@@ -44,7 +44,7 @@ clear_progress() {
 }
 usage() {
     cat <<'EOF'
-Download Diagnostics 0.2.1
+Download Diagnostics 0.2.2
 Usage: bash run.sh [options]
   --url-file PATH       Read a SAS URL from a local text file; otherwise prompt
   --public-blob         Use a public Azure Blob URL without a SAS token
