@@ -1,0 +1,5 @@
+{"TimeStamp":"2026-01-01T00:00:00Z","MessageType":"Init","MessageContent":"{\"JobID\":\"synthetic-test\"}"}
+{"TimeStamp":"2026-01-01T00:00:02Z","MessageType":"Progress","MessageContent":"{\"JobStatus\":\"InProgress\",\"TotalBytesTransferred\":\"20000000\",\"BytesOverWire\":\"20000000\"}"}
+{"TimeStamp":"2026-01-01T00:00:04Z","MessageType":"Progress","MessageContent":"{\"JobStatus\":\"InProgress\",\"TotalBytesTransferred\":\"20000000\",\"BytesOverWire\":\"20000000\"}"}
+{"TimeStamp":"2026-01-01T00:00:06Z","MessageType":"Progress","MessageContent":"{\"JobStatus\":\"InProgress\",\"TotalBytesTransferred\":\"60000000\",\"BytesOverWire\":\"60000000\"}"}
+{"TimeStamp":"2026-01-01T00:00:10Z","MessageType":"EndOfJob","MessageContent":"{\"JobStatus\":\"Completed\",\"TransfersCompleted\":\"1\",\"TransfersFailed\":\"0\",\"TransfersSkipped\":\"0\",\"TotalBytesTransferred\":\"100000000\",\"TotalBytesEnumerated\":\"100000000\",\"BytesOverWire\":\"104000000\",\"AverageE2EMilliseconds\":\"120\",\"NetworkErrorPercentage\":\"1.5\",\"ServerBusyPercentage\":\"0\",\"ErrorMsg\":\"SECRET_DO_NOT_EXPORT https://example.invalid/file?sig=SECRET_DO_NOT_EXPORT\"}"}

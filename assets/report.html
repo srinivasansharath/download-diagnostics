@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Download Diagnostics</title>
+<style>
+:root{color-scheme:light;font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:#18313b;background:#f2f5f6}body{max-width:1120px;margin:36px auto;padding:0 24px}h1{font-size:32px;letter-spacing:-1px;margin:10px 0}h2{font-size:19px;margin:0 0 18px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:2px;color:#51717b}.subtitle,small{color:#61747d}.status{display:inline-block;padding:7px 14px;border-radius:18px;background:#e2ecef;font-weight:650}.status.ok{color:#086645;background:#d9f2e8}.status.bad{color:#9b3333;background:#fce6e6}.banner{background:#fff2c2;padding:15px;border-radius:8px;margin:20px 0}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:26px 0}.card,section{background:white;border:1px solid #dce5e8;border-radius:12px;padding:22px}.value{font-size:30px;font-weight:650;margin:9px 0 3px}.label{font-size:13px;color:#556c75}section{margin:18px 0}table{width:100%;border-collapse:collapse}td{padding:11px 4px;border-bottom:1px solid #eef1f3}td:last-child{text-align:right;font-variant-numeric:tabular-nums}p,li{line-height:1.6}.chart{width:100%;height:auto;max-height:310px}svg text{font-size:12px;fill:#637983}ul{padding-left:22px}.foot{font-size:12px;color:#61747d;margin:24px 0}button{border:1px solid #bbcbd1;background:white;color:#18313b;padding:8px 14px;border-radius:6px;cursor:pointer;float:right}code{background:#eef3f4;padding:2px 5px;border-radius:3px}@media(max-width:700px){.cards{grid-template-columns:repeat(2,1fr)}body{margin:20px auto;padding:0 14px}.value{font-size:23px}}@media print{body{margin:0;background:white}button{display:none}section,.card{break-inside:avoid}}
+.finding{border-left:5px solid #008574}.finding h2{margin-bottom:8px}.finding .next{font-size:17px}.evidence{overflow-wrap:anywhere}summary{cursor:pointer;font-weight:650;padding:14px 0}details[open]>summary{margin-bottom:8px}.request-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.request-grid section{margin:0}h3{margin:0 0 12px;font-size:16px}@media(max-width:850px){.request-grid{grid-template-columns:1fr}}@media print{details>*,details:not([open])>*{display:block!important}details>summary{display:block!important}}
+</style></head><body>
+<button onclick="window.print()">Print / save PDF</button>
+<div class="eyebrow">NETWORK CONNECTIVITY TEST</div><h1>Download Diagnostics</h1>
+<p class="subtitle" id="context"></p><span id="status" class="status"></span>
+<div id="test-banner" class="banner" hidden>SELF-TEST — synthetic example data. This report does not measure a network.</div>
+<section id="diagnosis-panel" class="finding" hidden><p class="eyebrow" id="diagnosis-label"></p><h2 id="diagnosis-finding"></h2><p class="next" id="diagnosis-action"></p><p class="subtitle" id="diagnosis-basis"></p></section>
+<details id="it-details"><summary>Network findings and connection evidence</summary><section><h2>Connection assessment</h2><p id="probe-finding"></p><table id="connection-context"></table></section><div class="request-grid" id="probe-requests"></div><section><h2>Transfer observations</h2><table id="transfer-observations"></table><p class="subtitle">A gap in progress updates is missing telemetry, not proof of a network stall or computer sleep. No universal slow-speed threshold is applied.</p></section><section><h2>Scope and limitations</h2><ul id="diagnostic-limits"></ul><p>For IT: correlate the UTC test time, destination hostname, connection IPs and Azure request IDs below with approved DNS, proxy/firewall and Azure Storage logs. Verify that the test computer uses the intended network/VLAN and access policies.</p></section></details>
+<section id="failure-panel" hidden><h2 id="failure-reason"></h2><p id="failure-action"></p><p class="subtitle" id="failure-measurements"></p></section>
+<details id="technical-details" open><summary>Detailed measurements and test settings</summary>
+<div class="cards" id="cards"></div>
+<section id="speed-section"><h2>Download speed over time</h2><div id="chart"></div><p class="subtitle">AzCopy progress intervals; payload rate includes retries when available. The final interval can include job shutdown. Short tests may have too few samples to show variation.</p></section>
+<section><h2>Measurements</h2><table id="measurements"></table></section>
+<section><h2>Interpretation</h2><ul id="findings"></ul></section>
+<section><h2>Test settings</h2><table id="settings"></table></section>
+<section id="failure-evidence-panel" hidden><h2>Failure evidence</h2><p id="failure-evidence"></p><p id="sas-times"></p></section>
+</details>
+<p class="foot">This test measures this computer's path to the storage endpoint. Use the intended network/VLAN, Wi-Fi or wired connection, proxy and VPN conditions for a representative result. Concurrency and chunk size define the test profile; application-specific download behavior may differ. Optional connection probes measure DNS, TCP/TLS and response timing where the probe client supports them; their proxy and trust settings may differ from AzCopy or other clients. Packet loss, exact retry count and an exact firewall rule or bottleneck location are not measured. The downloaded payload is discarded. Reports contain selected statistics and network metadata, never the SAS URL.</p>
+<script type="application/json" id="report-data">
+__REPORT_DATA__
+</script>
+<script>
+'use strict';
+const r=JSON.parse(document.getElementById('report-data').textContent);
+const fmt=(v,d=2)=>v==null?'Not reported':Number(v).toLocaleString(undefined,{maximumFractionDigits:d});
+const mb=v=>fmt(v==null?null:v/1e6);
+const text=(id,s)=>document.getElementById(id).textContent=s;
+text('context',`${r.source_host} · ${r.started_utc} · ${r.platform}`);
+text('status',r.outcome.replaceAll('_',' ').toUpperCase());
+const checkOnly=!!r.diagnostics?.diagnostics_only;
+if(['completed','diagnostics_passed'].includes(r.outcome))document.getElementById('status').classList.add('ok');
+else if(!['diagnostics_inconclusive','interrupted'].includes(r.outcome))document.getElementById('status').classList.add('bad');
+document.getElementById('test-banner').hidden=!r.test_mode;
+if(r.failure){
+ document.getElementById('failure-panel').hidden=!!r.diagnostics;
+ document.getElementById('technical-details').open=false;
+ text('failure-reason',r.failure.reason);
+ text('failure-action',r.failure.next_step);
+ const received=r.payload_bytes_including_retries??r.bytes_transferred;
+ text('failure-measurements',received>0?`${mb(received)} MB received (may include retries) · ${fmt(r.wall_seconds)} seconds elapsed`:'No download statistics available; speed was not assessed.');
+ document.getElementById('failure-evidence-panel').hidden=false;
+ text('failure-evidence',r.failure.evidence);
+ text('sas-times',[r.failure.sas_start&&`SAS valid from: ${r.failure.sas_start}`,r.failure.sas_expiry&&`SAS expiry: ${r.failure.sas_expiry}`].filter(Boolean).join(' · '));
+}
+if(!checkOnly)for(const [label,value,note] of [
+ [r.outcome==='completed'?'Completed-file goodput':'Average speed to last update',fmt(r.outcome==='completed'?r.goodput_mbps:r.average_observed_mbps)+' Mbps',r.outcome==='completed'?'Completed file size / observed job time':'Received payload / observed job time; includes retries'],
+ [r.outcome==='completed'?'Transferred':'Received payload',mb(r.outcome==='completed'?r.bytes_transferred:r.payload_bytes_including_retries??r.bytes_transferred)+' MB',r.outcome==='completed'?'Decimal MB; excludes duplicate retry payload':'Decimal MB; includes duplicate retry payload'],
+ ['Wall time',fmt(r.wall_seconds)+' sec','Includes startup, scanning and shutdown'],
+ ['Network errors',fmt(r.network_error_percent)+'%','AzCopy request statistic; not packet loss']]){
+ const card=document.createElement('div');card.className='card';
+ for(const [cls,s] of [['label',label],['value',value],['label',note]]){const e=document.createElement('div');e.className=cls;e.textContent=s;card.append(e)}
+ document.getElementById('cards').append(card);
+}
+function table(id,rows){for(const [k,v] of rows){const tr=document.createElement('tr');for(const s of [k,v]){const td=document.createElement('td');td.textContent=s;tr.append(td)}document.getElementById(id).append(tr)}}
+table('measurements',[
+ ['AzCopy job status',r.azcopy_job_status],['Final summary received',r.has_final_summary?'Yes':'No — counters may be incomplete'],
+ ['Source size (MB)',mb(r.bytes_enumerated)],['Logical data reported by AzCopy (MB)',mb(r.bytes_transferred)],
+ ['Payload including retries (MB)',mb(r.payload_bytes_including_retries)],['Observed job duration (seconds)',fmt(r.job_observed_seconds)],
+ ['Minimum interval rate (Mbps)',fmt(r.min_interval_mbps)],['Peak interval rate (Mbps)',fmt(r.peak_interval_mbps)],['Average request latency (ms)',fmt(r.average_request_ms)],
+ ['Server-busy responses (%)',fmt(r.server_busy_percent)],['Intervals with no additional payload after progress',fmt(r.zero_progress_intervals,0)],
+ ['Completed / failed / skipped transfers',`${fmt(r.transfers_completed,0)} / ${fmt(r.transfers_failed,0)} / ${fmt(r.transfers_skipped,0)}`]
+]);
+table('settings',[
+ ['Source',r.source_mode==='azure_speed_test'?'AzureSpeed public regional test':'Supplied URL'],
+ ['Azure test region',r.region_name||'Not selected'],
+ ['Idle sleep prevention',r.configuration.idle_sleep_inhibited?'Enabled during this run':'Not enabled by this launcher'],
+ ['Diagnostic / AzCopy version',`${r.tool_version} / ${r.azcopy_version}`],['Concurrent requests',r.configuration.concurrency],
+ ['Chunk size (MB)',mb(r.configuration.block_size_mib*1048576)],['Maximum runtime (seconds)',r.configuration.max_seconds],
+ ['Expected file size (MB)',r.configuration.expected_bytes?mb(r.configuration.expected_bytes):'Not specified'],
+ ['Destination','Discard (no payload saved)'],['Progress counter',r.sample_basis],['AzCopy exit code',checkOnly?'Not run':r.exit_code]
+]);
+const findings=[];
+if(r.source_mode==='azure_speed_test')findings.push('This is a public AzureSpeed reference endpoint in the selected region. Use a SAS URL for your own storage account to test its actual download path.');
+if(r.outcome==='completed')findings.push('The file completed successfully with the recorded settings. No universal pass/fail speed threshold has been applied.');
+else if(r.outcome==='interrupted')findings.push('The operator stopped this transfer. This partial report preserves statistics through the last received progress update, which may lag the stop by a reporting interval. The file did not complete.');
+else if(r.outcome==='timeout')findings.push('The configured time limit stopped this test. Remaining counters reflect the last received progress update, not necessarily all bytes received.');
+else if(r.outcome==='size_mismatch')findings.push('AzCopy completed the transfer, but the byte count differs from the expected size. Check the selected blob and whether its size is specified in MB or MiB.');
+else if(checkOnly)findings.push('Only connection checks were performed. Full-file completion and download speed were not assessed.');
+else if(r.failure)findings.push(r.failure.reason+'. '+r.failure.next_step);
+else findings.push('The download did not complete successfully. Check the SAS URL and expiry, storage permissions, network access and proxy/TLS configuration. This report does not establish the cause.');
+if(r.network_error_percent>0)findings.push('AzCopy observed network request errors. They may have been retried. This percentage does not measure TCP packet loss or identify where errors occurred.');
+if(r.server_busy_percent>0)findings.push('AzCopy observed server-busy responses. Investigate service-side throttling or load alongside the network.');
+if(r.payload_bytes_including_retries>r.bytes_transferred)findings.push('Payload traffic exceeded logical transfer progress. Retries or unsuccessful work can account for additional bytes; this difference is not an exact retry count.');
+if(r.zero_progress_intervals>0)findings.push('Some progress intervals showed no additional payload after transfer began. These are coarse observations and can include retry backoff or job processing, not only network pauses.');
+if(r.samples.length<3 && !r.failure && !checkOnly)findings.push('There are too few progress samples to characterize speed stability. A larger file or a repeat run can provide more evidence.');
+for(const s of findings){const li=document.createElement('li');li.textContent=s;document.getElementById('findings').append(li)}
+
+function probeStage(q,stage){
+ const valid=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null;
+ const dns=valid(q.time_namelookup_seconds),tcp=valid(q.time_connect_seconds),tls=valid(q.time_appconnect_seconds);
+ if(stage==='dns'&&dns!=null&&(dns>0||tcp>0))return dns*1000;
+ if(stage==='tcp'&&dns!=null&&tcp>0&&tcp>=dns)return (tcp-dns)*1000;
+ if(stage==='tls'&&tcp>0&&tls>0&&tls>=tcp)return (tls-tcp)*1000;
+ return null;
+}
+const d=r.diagnostics;
+if(d){
+ const a=d.assessment,p=d.preflight||{},pa=d.preflight_assessment;
+ document.getElementById('diagnosis-panel').hidden=false;
+ text('diagnosis-label',`${a.stage} · ${a.confidence} · Follow-up: ${a.owner}`);
+ text('diagnosis-finding',a.finding);text('diagnosis-action','Next step: '+a.next_step);text('diagnosis-basis','Evidence: '+({probe:'Connection probe',azcopy:'AzCopy transfer',azcopy_error:'AzCopy error',azcopy_statistics:'AzCopy request statistics',transfer_pattern:'Transfer progress pattern',transfer_and_probe:'Transfer and connection probe',operator:'Operator interruption',launcher:'Test time limit',synthetic:'Synthetic fixture'}[a.basis]||a.basis));
+ text('probe-finding',pa?`${pa.finding} ${pa.basis}`:'No connection assessment available.');
+ if(r.outcome!=='completed')document.getElementById('technical-details').open=false;
+ table('connection-context',[
+  ['Destination hostname',r.source_host],['Probe started (UTC)',p.started_utc||'Not recorded'],
+  ['Probe state',p.status||'Not available'],['Probe client / version',[p.client,p.client_version].filter(Boolean).join(' / ')||'Not available'],
+  ['Proxy configuration detected',p.proxy?.mode||'Unknown'],['Configured proxy hostname',p.proxy?.hostname||'Not recorded'],
+  ['Same proxy path as AzCopy','Not verified'],['Route interface',p.local?.interface||'Not available'],['Route gateway',p.local?.gateway||'Not available'],
+  ['VPN interface hint',p.local?.vpn_hint==='possible'?'Possible; interface name alone does not prove VPN use':'Not established']]);
+ for(const [i,q] of (p.requests||[]).entries()){
+  const section=document.createElement('section'),heading=document.createElement('h3'),t=document.createElement('table');
+  heading.textContent=q.method==='GET'?'Small ranged GET (one byte requested)':'HEAD (file metadata)';t.id='request-'+i;t.className='evidence';section.append(heading,t);document.getElementById('probe-requests').append(section);
+  table(t.id,[['Client exit code',q.exit_code],['HTTP status',q.http_status||'No HTTP response'],['Proxy CONNECT HTTP status',q.proxy_http_status||'Not reported'],
+   ['Connection peer IP / port',[q.remote_ip,q.remote_port].filter(v=>v!=null).join(' : ')||'Not recorded'],['Local connection IP',q.local_ip||'Not recorded'],
+   ['DNS lookup duration (ms)',fmt(probeStage(q,'dns'))],['TCP connection duration (ms)',fmt(probeStage(q,'tcp'))],
+   ['TLS setup duration (ms)',fmt(probeStage(q,'tls'))],['First response byte (ms)',fmt(q.time_starttransfer_seconds==null?null:q.time_starttransfer_seconds*1000)],['Total request (ms)',fmt(q.time_total_seconds==null?null:q.time_total_seconds*1000)],
+   ['Captured payload (MB)',fmt(q.downloaded_bytes==null?null:q.downloaded_bytes/1e6,6)],['Response Content-Length (MB)',fmt(q.content_length==null?null:q.content_length/1e6,6)],
+   ['One-byte range validated',q.method==='GET'?(q.range_valid?'Yes':'No'):'Not applicable'],['Response type',q.content_type_class||'Unknown'],
+   ['Azure error code',q.azure_error_code||'Not reported'],['Azure request ID',q.request_id||'Not reported'],['Certificate verification result',q.tls_verify_result==null?'Not reported':String(q.tls_verify_result)]]);
+  const note=document.createElement('p');note.className='subtitle';note.textContent='DNS, TCP and TLS show individual stage durations. TLS setup may include proxy negotiation; DNS and TCP can describe the proxy path. First-byte and total-request times remain cumulative from request start. First-byte time includes the path and service processing.';section.append(note);
+ }
+ const t=d.transfer_analysis||{};
+ table('transfer-observations',checkOnly?[['Full-file transfer','Not run']]:[
+  ['Regular intervals with no progress (seconds)',fmt(t.regular_no_progress_seconds)],['Longest continuous no-progress sequence (seconds)',fmt(t.longest_no_progress_seconds)],
+  ['No-progress share of regular observed time (%)',fmt(t.no_progress_percent)],['Missing update gaps longer than 10 seconds',fmt(t.missing_update_gap_count,0)],
+  ['Time inside missing update gaps (seconds)',fmt(t.missing_update_gap_seconds)],['Longest missing update gap (seconds)',fmt(t.longest_missing_update_gap_seconds)],
+  ['Regular observed time (seconds)',fmt(t.regular_observed_seconds)]]);
+ for(const value of [...new Set([...(d.limitations||[]),...(p.limitations||[])])]){const li=document.createElement('li');li.textContent=value;document.getElementById('diagnostic-limits').append(li)}
+ if(checkOnly){document.getElementById('cards').hidden=true;document.getElementById('speed-section').hidden=true;document.getElementById('it-details').open=true}
+}
+
+const ns='http://www.w3.org/2000/svg', samples=r.samples||[];
+if(samples.length){
+ const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 290');svg.setAttribute('class','chart');svg.setAttribute('role','img');svg.setAttribute('aria-label','Payload throughput by elapsed time');
+ const maxX=Math.max(1,...samples.map(s=>s.elapsed_seconds)),maxY=Math.max(1,...samples.map(s=>s.interval_mbps))*1.12;
+ const x=t=>65+t/maxX*900,y=v=>245-v/maxY*215;
+ function el(tag,a,t){const e=document.createElementNS(ns,tag);for(const [k,v]of Object.entries(a))e.setAttribute(k,v);if(t)e.textContent=t;svg.append(e)}
+ for(let i=0;i<=4;i++){const v=maxY*i/4;el('line',{x1:65,x2:965,y1:y(v),y2:y(v),stroke:'#e4ecef'});el('text',{x:55,y:y(v)+4,'text-anchor':'end'},fmt(v,1));el('text',{x:x(maxX*i/4),y:265,'text-anchor':'middle'},fmt(maxX*i/4,1))}
+ el('text',{x:65,y:16},'Mbps');el('text',{x:965,y:286,'text-anchor':'end'},'Elapsed seconds');
+ el('polyline',{points:samples.map(s=>`${x(s.elapsed_seconds)},${y(s.interval_mbps)}`).join(' '),fill:'none',stroke:'#008574','stroke-width':3});
+ for(const s of samples)el('circle',{cx:x(s.elapsed_seconds),cy:y(s.interval_mbps),r:3,fill:'#008574'});
+ document.getElementById('chart').append(svg);
+}else text('chart','No progress samples were reported.');
+</script></body></html>

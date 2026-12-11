@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unix:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify test runtimes
+        shell: bash
+        run: |
+          python3 --version
+          pwsh -NoLogo -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+          bash -n run.sh
+      - name: Build native package
+        shell: bash
+        run: |
+          platform_name=$(python3 -c 'import platform; print(("darwin" if platform.system()=="Darwin" else "linux")+"-"+("arm64" if platform.machine() in ("arm64","aarch64") else "amd64"))')
+          python3 tools/build_release.py "$platform_name"
+      - name: Run fixture and local-server tests
+        shell: bash
+        run: python3 -m unittest discover -s tests -v
+
+  windows:
+    name: Windows reporting smoke test (${{ matrix.shell }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Offline native self-test
+        shell: ${{ matrix.shell }}
+        run: |
+          & .\run.ps1 -SelfTest -Plain
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $file = Get-ChildItem -Path results -Filter report.json -Recurse | Select-Object -First 1
+          $report = Get-Content -Raw -LiteralPath $file.FullName | ConvertFrom-Json
+          if (-not $report.test_mode -or $report.outcome -ne 'completed') { throw 'Self-test report is incomplete.' }

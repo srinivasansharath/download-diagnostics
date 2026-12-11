@@ -1,0 +1,17 @@
+# Local tools, downloaded binaries and release output
+.venv/
+.tools/
+vendor/
+dist/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Test reports and local credentials/URL inputs
+results/
+*.sas.txt
+sas-url.txt
+*-url.txt
+*.log
+.env
+.env.*
