@@ -23,7 +23,11 @@ LICENSE_FILES = {
     "AZCOPY-LICENSE.txt": AZCOPY_LICENSE_SHA256,
     "AZURESPEED-LICENSE.txt": AZURESPEED_LICENSE_SHA256,
 }
-SOURCE_FILES = ("README.md", "CONTRIBUTING.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "run.sh", "run.ps1", "Run-macOS.command", "Run-Windows.cmd")
+SOURCE_FILES = (
+    "README.md", "CONTRIBUTING.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
+    "docs/user-guide.md", "docs/source-providers.md",
+    "run.sh", "run.ps1", "Run-macOS.command", "Run-Windows.cmd",
+)
 ASSET_FILES = (
     "azure-regions.tsv", "azure-test-url.awk", "azure-test.ps1", "azure-test.sh",
     "diagnose-failure.ps1", "failure-messages.tsv", "network-findings.awk",
@@ -115,7 +119,9 @@ def build(platform):
         if not pinned_license.is_file() or sha256(pinned_license) != license_hash:
             raise ValueError(f"Pinned third-party license missing or changed: {name}")
     for name in SOURCE_FILES:
-        shutil.copy2(ROOT / name, stage / name)
+        destination = stage / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / name, destination)
     (stage / "assets").mkdir()
     for name in ASSET_FILES:
         shutil.copy2(ROOT / "assets" / name, stage / "assets" / name)

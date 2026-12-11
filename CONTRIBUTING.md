@@ -3,6 +3,11 @@
 Bug reports, documentation improvements and pull requests are welcome.
 Contributions are provided under the project's MIT license.
 
+The [user guide](docs/user-guide.md) covers installation and everyday use.
+For a new authenticated file source, start with the
+[provider integration guide](docs/source-providers.md). Keep service-specific
+login and file selection in an adapter using the existing URL-file handoff.
+
 ## Report a problem
 
 Include the operating system, shell, tool/AzCopy versions, command options and

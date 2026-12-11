@@ -8,6 +8,7 @@ choose a regional AzureSpeed test endpoint. The payload is discarded; the tool
 keeps a readable HTML report, structured JSON and a CSV timeline.
 
 [Download a release](https://github.com/srinivasansharath/download-diagnostics/releases)
+· [Installation and user guide](docs/user-guide.md)
 · [Report an issue](https://github.com/srinivasansharath/download-diagnostics/issues)
 · [MIT license](LICENSE)
 
@@ -232,6 +233,20 @@ native process argument, which can be visible to local process inspection.
 Telemetry and system logging are disabled for these test runs.
 
 ## Development
+
+### Authenticated API sources
+
+To add a source that requires sign-in, use a separate provider adapter to
+authenticate, list available test files, let the user choose a size and obtain a
+fresh SAS URL. It can then launch this tool through the existing URL-file input,
+keeping the normal live statistics and reports.
+
+The [provider integration guide](docs/source-providers.md) includes an example
+API contract, credential handling, and Bash/PowerShell handoff examples. Custom
+API authentication is not built into the current launcher; the adapter maps to
+your service's actual contract. The base tool's dependencies remain unchanged.
+
+### Build and test
 
 Python 3.10+, PowerShell (`pwsh`) and Node.js (for HTML report checks) are
 development dependencies, not end-user requirements. The full fixture suite runs
